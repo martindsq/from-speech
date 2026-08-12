@@ -20,7 +20,7 @@ from cowaver.checkpoints import cargar_checkpoint
 parser = argparse.ArgumentParser()
 parser.add_argument(
     "--language", "-l",
-    choices=["spanish", "frenche"],
+    choices=["spanish", "french", "english"],
     default="spanish",
     help="Language to be trained.",
 )

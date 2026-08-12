@@ -75,16 +75,16 @@ def seleccionar_clases(folder: Path, size: int, seed: int = 42) -> list[str]:
     clases = sorted(classes[index] for index in permutation[:size])
     return clases
 
-def separar_clases(classes: list[str], fraction: float = 0.1, seed: int = 42):
+def separar_clases(clases: list[str], fraccion: float = 0.1, semilla: int = 42):
     """Separa clases de train/test de forma reproducible.
 
     Parameters
     ----------
-    classes : list[str]
+    clases : list[str]
         Lista de clases a separar.
-    fraction : float
+    fraccion : float
         Fraccion de clases a usar para test. Por defecto: 0.1.
-    seed : int
+    semilla : int
         Semilla para separar las clases de forma reproducible. Por defecto: 42.
 
     Returns
@@ -94,14 +94,14 @@ def separar_clases(classes: list[str], fraction: float = 0.1, seed: int = 42):
     test : list[str]
         Lista ordenada con las clases de test.
     """
-    if len(classes) < 2:
-        return classes, []
+    if len(clases) < 2:
+        return clases, []
 
-    generator = torch.Generator().manual_seed(seed)
-    permutation = torch.randperm(len(classes), generator=generator).tolist()
-    shuffled = [classes[index] for index in permutation]
-    test_size = round(len(classes) * fraction)
-    test_size = min(max(test_size, 1), len(classes) - 1)
+    generator = torch.Generator().manual_seed(semilla)
+    permutation = torch.randperm(len(clases), generator=generator).tolist()
+    shuffled = [clases[index] for index in permutation]
+    test_size = round(len(clases) * fraccion)
+    test_size = min(max(test_size, 1), len(clases) - 1)
     test = sorted(shuffled[:test_size])
     train = sorted(shuffled[test_size:])
     return train, test

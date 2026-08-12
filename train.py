@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+import torch
 import cowaver
 from cowaver.datamodules import TinyPairedMel
 from cowaver.checkpoints import cargar_checkpoint, guardar_checkpoint
@@ -23,7 +24,7 @@ from cowaver.utils import (
 parser = argparse.ArgumentParser(description=("Train reading models."))
 parser.add_argument(
     "--language", "-l",
-    choices=["spanish", "frenche"],
+    choices=["spanish", "french", "english"],
     default="spanish",
     help="Language to be trained.",
 )
@@ -64,7 +65,7 @@ parser.add_argument(
 parser.add_argument(
     "--theta-max",
     type=int,
-    default=20,
+    default=30,
     help="Total number of epochs across all curriculum phases."
 )
 parser.add_argument(
@@ -87,6 +88,13 @@ parser.add_argument(
     type=float,
     default=1e-4,
     help="Learning rate at epoch theta and for the flat tail of training.",
+)
+parser.add_argument(
+    "--patience",
+    "-p",
+    type=int,
+    default=4,
+    help="Patience when training"
 )
 
 args = parser.parse_args()
@@ -141,13 +149,14 @@ print("--theta-max", args.theta_max)
 print("--epsilon-zero", args.epsilon_zero)
 print("--theta", args.theta)
 print("--epsilon-theta", args.epsilon_theta)
+print("--patience", args.patience)
 
 programme = TrainProgramme(
     theta_max=args.theta_max,
     epsilon_zero=args.epsilon_zero,
     theta=args.theta,
     epsilon_theta=args.epsilon_theta,
-    patience=5
+    patience=args.patience
 )
 
 phones_path = descomprimir_archivo(compressed_phones_path, data_path)
@@ -179,40 +188,55 @@ generalization_data = TinyPairedMel(
     classes=palabras_a_generalizar
 )
 
-# Speech AutoEncoder
-
-sembrar_semilla(SEED)
-speech_autoencoder = SpeechAutoEncoder(h_dim=H_DIM, n_filters=N_FILTERS)
-speech_autoencoder, train_history = entrenar_red(
-    net=speech_autoencoder,
-    data=full_data,
-    programme=programme
-)
-if checkpoints_path is not None:
-    guardar_checkpoint(
-        speech_autoencoder,
-        train_history=train_history,
-        programme=programme,
-        folder=checkpoints_path
-    )
-
-# Phonological Awareness
-
-sembrar_semilla(SEED)
-phonological_awareness = PhonologicalAwareness(h_dim=H_DIM, n_filters=N_FILTERS)
-phonological_awareness.load_state_dict(speech_autoencoder.state_dict())
-phonological_awareness, train_history = entrenar_red(
-    net=phonological_awareness,
-    data=training_data,
-    programme=programme
-)
-if checkpoints_path is not None:
-    guardar_checkpoint(
-        phonological_awareness,
-        train_history=train_history,
-        programme=programme,
-        folder=checkpoints_path
-    )
+## Speech AutoEncoder
+#
+#sembrar_semilla(SEED)
+#speech_autoencoder = SpeechAutoEncoder(h_dim=H_DIM, n_filters=N_FILTERS)
+#programme = TrainProgramme(
+#    theta_max=args.theta_max,
+#    epsilon_zero=args.epsilon_zero,
+#    theta=args.theta,
+#    epsilon_theta=args.epsilon_theta,
+#    patience=args.patience
+#)
+#speech_autoencoder, train_history = entrenar_red(
+#    net=speech_autoencoder,
+#    data=full_data,
+#    programme=programme
+#)
+#if checkpoints_path is not None:
+#    guardar_checkpoint(
+#        speech_autoencoder,
+#        train_history=train_history,
+#        programme=programme,
+#        folder=checkpoints_path
+#    )
+#
+## Phonological Awareness
+#
+#sembrar_semilla(SEED)
+#phonological_awareness = PhonologicalAwareness(h_dim=H_DIM, n_filters=N_FILTERS)
+#phonological_awareness.load_state_dict(speech_autoencoder.state_dict())
+#programme = TrainProgramme(
+#    theta_max=args.theta_max,
+#    epsilon_zero=args.epsilon_zero,
+#    theta=args.theta,
+#    epsilon_theta=args.epsilon_theta,
+#    patience=args.patience
+#)
+#
+#phonological_awareness, train_history = entrenar_red(
+#    net=phonological_awareness,
+#    data=training_data,
+#    programme=programme
+#)
+#if checkpoints_path is not None:
+#    guardar_checkpoint(
+#        phonological_awareness,
+#        train_history=train_history,
+#        programme=programme,
+#        folder=checkpoints_path
+#    )
 
 # Phonological Route
 
@@ -224,6 +248,10 @@ checkpoint = torch.utils.model_zoo.load_url(
     map_location=torch.device("cpu")
 )
 phonological_route.cornet.load_state_dict(checkpoint["state_dict"], strict=False)
+
+# Borrar
+phonological_awareness = PhonologicalAwareness(h_dim=H_DIM, n_filters=N_FILTERS)
+cargar_checkpoint(phonological_awareness, folder=checkpoints_path)
 
 checkpoint = phonological_awareness.state_dict()
 phonological_route.phonological_awareness.load_state_dict(checkpoint)
@@ -243,6 +271,13 @@ h_std = all_h.std(dim=0)
 phonological_route.set_h_stats(h_mean, h_std)
 print("OK")
 
+programme = TrainProgramme(
+    theta_max=args.theta_max * 2,
+    epsilon_zero=args.epsilon_zero,
+    theta=args.theta * 2,
+    epsilon_theta=args.epsilon_theta,
+    patience=args.patience * 2
+)
 phonological_route, train_history = entrenar_red(
     net=phonological_route,
     data=training_data,
