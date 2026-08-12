@@ -18,7 +18,7 @@ from cowaver.utils import (
     entrenar_red,
     borrar_carpeta,
     listar_clases,
-    separar_clases,
+    separar_clases
 )
 
 parser = argparse.ArgumentParser(description=("Train reading models."))
@@ -29,7 +29,7 @@ parser.add_argument(
     help="Language to be trained.",
 )
 parser.add_argument(
-    "--dataset-size",
+    "--dataset-size", "-s",
     type=int,
     default=480,
     help="Size of the dataset to train.",
@@ -116,6 +116,7 @@ DATASET_SIZE = args.dataset_size
 MEL_BINS = args.mel_bins
 H_DIM = args.hidden_dim
 N_FILTERS = args.filters
+FRACTION = 0.25
 SEED = 42
 CORNET_CKPT_URL = "https://s3.amazonaws.com/cornet-models/cornet_z-5c427c9c.pth"
 
@@ -165,7 +166,10 @@ spoken_path = descomprimir_archivo(compressed_spoken_path, data_path)
 palabras = listar_clases(phones_path / "train")
 print("Total de palabras:", len(palabras))
 
-palabras_a_entrenar, palabras_a_generalizar = separar_clases(palabras, fraction=0.2)
+palabras_a_entrenar, palabras_a_generalizar = separar_clases(
+    clases=palabras,
+    fraccion=FRACTION
+)
 print("Palabras a entrenar:", len(palabras_a_entrenar))
 print(f"Palabras a generalizar ({len(palabras_a_generalizar)}):", palabras_a_generalizar)
 
@@ -188,55 +192,55 @@ generalization_data = TinyPairedMel(
     classes=palabras_a_generalizar
 )
 
-## Speech AutoEncoder
-#
-#sembrar_semilla(SEED)
-#speech_autoencoder = SpeechAutoEncoder(h_dim=H_DIM, n_filters=N_FILTERS)
-#programme = TrainProgramme(
-#    theta_max=args.theta_max,
-#    epsilon_zero=args.epsilon_zero,
-#    theta=args.theta,
-#    epsilon_theta=args.epsilon_theta,
-#    patience=args.patience
-#)
-#speech_autoencoder, train_history = entrenar_red(
-#    net=speech_autoencoder,
-#    data=full_data,
-#    programme=programme
-#)
-#if checkpoints_path is not None:
-#    guardar_checkpoint(
-#        speech_autoencoder,
-#        train_history=train_history,
-#        programme=programme,
-#        folder=checkpoints_path
-#    )
-#
-## Phonological Awareness
-#
-#sembrar_semilla(SEED)
-#phonological_awareness = PhonologicalAwareness(h_dim=H_DIM, n_filters=N_FILTERS)
-#phonological_awareness.load_state_dict(speech_autoencoder.state_dict())
-#programme = TrainProgramme(
-#    theta_max=args.theta_max,
-#    epsilon_zero=args.epsilon_zero,
-#    theta=args.theta,
-#    epsilon_theta=args.epsilon_theta,
-#    patience=args.patience
-#)
-#
-#phonological_awareness, train_history = entrenar_red(
-#    net=phonological_awareness,
-#    data=training_data,
-#    programme=programme
-#)
-#if checkpoints_path is not None:
-#    guardar_checkpoint(
-#        phonological_awareness,
-#        train_history=train_history,
-#        programme=programme,
-#        folder=checkpoints_path
-#    )
+# Speech AutoEncoder
+
+sembrar_semilla(SEED)
+speech_autoencoder = SpeechAutoEncoder(h_dim=H_DIM, n_filters=N_FILTERS)
+programme = TrainProgramme(
+    theta_max=args.theta_max,
+    epsilon_zero=args.epsilon_zero,
+    theta=args.theta,
+    epsilon_theta=args.epsilon_theta,
+    patience=args.patience
+)
+speech_autoencoder, train_history = entrenar_red(
+    net=speech_autoencoder,
+    data=full_data,
+    programme=programme
+)
+if checkpoints_path is not None:
+    guardar_checkpoint(
+        speech_autoencoder,
+        train_history=train_history,
+        programme=programme,
+        folder=checkpoints_path
+    )
+
+# Phonological Awareness
+
+sembrar_semilla(SEED)
+phonological_awareness = PhonologicalAwareness(h_dim=H_DIM, n_filters=N_FILTERS)
+phonological_awareness.load_state_dict(speech_autoencoder.state_dict())
+programme = TrainProgramme(
+    theta_max=args.theta_max,
+    epsilon_zero=args.epsilon_zero,
+    theta=args.theta,
+    epsilon_theta=args.epsilon_theta,
+    patience=args.patience
+)
+
+phonological_awareness, train_history = entrenar_red(
+    net=phonological_awareness,
+    data=training_data,
+    programme=programme
+)
+if checkpoints_path is not None:
+    guardar_checkpoint(
+        phonological_awareness,
+        train_history=train_history,
+        programme=programme,
+        folder=checkpoints_path
+    )
 
 # Phonological Route
 
@@ -251,7 +255,7 @@ phonological_route.cornet.load_state_dict(checkpoint["state_dict"], strict=False
 
 # Borrar
 phonological_awareness = PhonologicalAwareness(h_dim=H_DIM, n_filters=N_FILTERS)
-cargar_checkpoint(phonological_awareness, folder=checkpoints_path)
+cargar_checkpoint(phonological_awareness, folder=checkpoints_path, silent=True)
 
 checkpoint = phonological_awareness.state_dict()
 phonological_route.phonological_awareness.load_state_dict(checkpoint)
