@@ -65,7 +65,7 @@ parser.add_argument(
 parser.add_argument(
     "--theta-max",
     type=int,
-    default=30,
+    default=32,
     help="Total number of epochs across all curriculum phases."
 )
 parser.add_argument(
@@ -79,7 +79,7 @@ parser.add_argument(
     "--theta",
     "-t",
     type=int,
-    default=20,
+    default=24,
     help="Global epoch where the learning-rate decay reaches epsilon_theta.",
 )
 parser.add_argument(
@@ -93,7 +93,7 @@ parser.add_argument(
     "--patience",
     "-p",
     type=int,
-    default=4,
+    default=8,
     help="Patience when training"
 )
 
@@ -280,7 +280,7 @@ programme = TrainProgramme(
     epsilon_zero=args.epsilon_zero,
     theta=args.theta * 2,
     epsilon_theta=args.epsilon_theta,
-    patience=args.patience * 2
+    patience=args.patience
 )
 phonological_route, train_history = entrenar_red(
     net=phonological_route,

@@ -19,7 +19,7 @@ from cowaver.plots import graficar_train_history, graficar_test_results
 from cowaver.datamodules import TinyPairedMel
 
 # Tamaño del dataset disponible
-DATASET_SIZE = 480
+DATASET_SIZE = 928
 
 # Tamaño del bottelenck del autoencoder
 H_DIM = 128
@@ -28,7 +28,7 @@ H_DIM = 128
 N_FILTERS = 16
 
 # Fraccion de palabras a generalizar
-FRACTION = 0.2
+FRACTION = 0.25
 
 # Estructura de datos donde guardamos los resultados
 CROSS_LANGUAGE_RESULTS = {}
@@ -204,8 +204,8 @@ for language in languages:
     eval_language(language)
 
 full_set = f"Full ({int(DATASET_SIZE)} words)"
-training_set = f"Train ({int(DATASET_SIZE * 0.8)} words)"
-generalization_set = f"Holdout ({int(DATASET_SIZE * 0.2)} words)"
+training_set = f"Train ({int(DATASET_SIZE * (1 - FRACTION))} words)"
+generalization_set = f"Holdout ({int(DATASET_SIZE * FRACTION)} words)"
 
 g = plot_accuracies("speech_autoencoder", [full_set], languages)
 g.savefig(
